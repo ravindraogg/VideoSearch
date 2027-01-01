@@ -44,3 +44,30 @@ def samples(path, rate, stats):
                      duration_s=timestamp+1/fps, width=last.shape[1], height=last.shape[0])
     finally:
         cap.release()
+
+
+def frame_regions(image):
+    """Return (region_id, box, crop_image) views covering the full frame."""
+    w, h = image.size
+    views = [("global", (0, 0, w, h), image)]
+    if w == h:
+        return views
+    if w > h:
+        side = h
+        if w <= 2 * side:
+            boxes = [("left", (0, 0, side, side)), ("right", (w - side, 0, w, side))]
+        else:
+            count = math.ceil(w / side)
+            boxes = [(f"tile_{i}", (x := round(i * (w - side) / (count - 1)), 0, x + side, side))
+                     for i in range(count)]
+    else:
+        side = w
+        if h <= 2 * side:
+            boxes = [("top", (0, 0, side, side)), ("bottom", (0, h - side, side, h))]
+        else:
+            count = math.ceil(h / side)
+            boxes = [(f"tile_{i}", (0, y := round(i * (h - side) / (count - 1)), side, y + side))
+                     for i in range(count)]
+    for region_id, box in boxes:
+        views.append((region_id, box, image.crop(box)))
+    return views

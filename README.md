@@ -1,4 +1,4 @@
-# AI2SEE Stage 1 · Semantic video retrieval
+# AI2SEE Stage 2 · Semantic video retrieval (Small Objects & Interactions)
 
 Search a local video collection with natural language. Indexing creates normalized CLIP image vectors and JPEG previews. Search reloads those files, embeds each query, and returns the frame with the highest cosine similarity across the collection.
 
@@ -26,4 +26,6 @@ Pass `--fps 1` or another positive sampling rate to the index command to change 
 
 Queries are a JSON array with an `id` and a nonempty `text` for each item. The answers retain the input order. Each `FOUND` answer contains the top frame’s clip ID, timestamp in seconds, and raw cosine similarity. Scores range from −1 to 1 and have no probability calibration. Exact ties select the first indexed frame.
 
-Search writes the contact sheet and per-query timings to `reports/` beside the answer file. The index build writes its measurements to `reports/` beside the index directory. See [the Stage 1 report](reports/STAGE1_REPORT.md) for the checkpoint measurements and visual review. Dataset attribution is in [CREDIT.txt](CREDIT.txt). The model and preprocessing come from [OpenAI CLIP ViT-B/32](https://huggingface.co/openai/clip-vit-base-patch32) through Hugging Face Transformers.
+Search writes the contact sheet and per-query timings to `reports/` beside the answer file. The index build writes its measurements to `reports/` beside the index directory. See [the Stage 1 report](reports/STAGE1_REPORT.md) and [the Stage 2 report](reports/STAGE2_REPORT.md) for checkpoint measurements, regional CLIP experiments, and visual reviews.
+
+In Stage 2, indexing generates normalized CLIP embeddings for both the full frame (`global`) and overlapping square regional crops (`left`/`right` for landscape, `top`/`bottom` for portrait) while sharing one JPEG preview per parent frame. Search aggregates scores per parent frame using `alpha * global_score + (1 - alpha) * best_local_score` (default `--alpha 0.50`, configurable via `--mode combined|global|local`), preserving backward compatibility with Stage 1 indexes. Dataset attribution is in [CREDIT.txt](CREDIT.txt). The model and preprocessing come from [OpenAI CLIP ViT-B/32](https://huggingface.co/openai/clip-vit-base-patch32) through Hugging Face Transformers.

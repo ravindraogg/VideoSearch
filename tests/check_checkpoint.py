@@ -14,9 +14,30 @@ if __name__ == "__main__":
     manifest = read("index/manifest.json")
     videos = manifest["videos"]
     rows = manifest["frames"]
+    regions = manifest.get("regions")
     vectors = np.load("index/embeddings.npy", allow_pickle=False)
     np.testing.assert_allclose(np.linalg.norm(vectors, axis=1), 1, atol=1e-5)
-    assert len(rows) == len(vectors)
+    assert (len(regions) if regions else len(rows)) == len(vectors)
+    if regions is not None:
+        by_frame = {i: [] for i in range(len(rows))}
+        for reg in regions:
+            fi = reg["frame_idx"]
+            assert isinstance(fi, int) and 0 <= fi < len(rows)
+            x0, y0, x1, y1 = reg["box"]
+            w, h = rows[fi]["width"], rows[fi]["height"]
+            assert 0 <= x0 < x1 <= w and 0 <= y0 < y1 <= h
+            by_frame[fi].append(reg)
+        for fi, regs in by_frame.items():
+            ids = [r["region_id"] for r in regs]
+            assert "global" in ids
+            if rows[fi]["width"] != rows[fi]["height"]:
+                assert len(regs) >= 2
+                covered = np.zeros((rows[fi]["height"], rows[fi]["width"]), dtype=bool)
+                for r in regs:
+                    if r["region_id"] != "global":
+                        x0, y0, x1, y1 = r["box"]
+                        covered[y0:y1, x0:x1] = True
+                assert covered.all()
     assert set(videos) == {r["video_id"] for r in rows}
     for video_id, video in videos.items():
         clip = [r for r in rows if r["video_id"] == video_id]
@@ -34,4 +55,4 @@ if __name__ == "__main__":
             preview.verify()
     with Image.open("reports/contact_sheet.png") as sheet:
         sheet.verify()
-    print(f"Validated {len(videos)} videos, {len(rows)} vectors and {len(answers)} ordered answers.")
+    print(f"Validated {len(videos)} videos, {len(rows)} parent frames, {len(vectors)} vectors and {len(answers)} ordered answers.")

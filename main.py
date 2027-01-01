@@ -19,7 +19,7 @@ def save(path, data):
 
 
 def index(args):
-    from src.video_processor import samples
+    from src.video_processor import frame_regions, samples
     start = perf_counter()
     if not args.videos.is_dir():
         raise ValueError(f"Missing video directory: {args.videos}")
@@ -35,19 +35,24 @@ def index(args):
     args.out.parent.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(suffix=".partial", dir=args.out.parent))
     try:
-        rows, vectors, batch, videos = [], [], [], {}
+        rows, regions, vectors, batch, videos = [], [], [], [], {}
         (tmp / "previews").mkdir()
         for file in files:
             stats = videos[file.stem] = {}
             for pos, ts, image in samples(file, args.fps, stats):
-                preview = f"previews/{len(rows):08d}.jpg"
-                rows.append(dict(video_id=file.stem, frame=pos, time_s=ts, preview=preview))
-                batch.append(image.copy())
+                frame_idx = len(rows)
+                preview = f"previews/{frame_idx:08d}.jpg"
+                w, h = image.size
+                rows.append(dict(video_id=file.stem, frame=pos, time_s=ts, preview=preview,
+                                 width=w, height=h))
+                for region_id, box, view in frame_regions(image):
+                    regions.append(dict(frame_idx=frame_idx, region_id=region_id, box=list(box)))
+                    batch.append(view.copy())
+                    if len(batch) == 8:
+                        vectors.append(enc.encode(images=batch))
+                        batch.clear()
                 image.thumbnail((640, 420))
                 image.save(tmp / preview, quality=86)
-                if len(batch) == 8:
-                    vectors.append(enc.encode(images=batch))
-                    batch.clear()
         if batch:
             vectors.append(enc.encode(images=batch))
         matrix = np.concatenate(vectors)
@@ -55,7 +60,7 @@ def index(args):
             raise ValueError("Invalid image embedding norms")
         np.save(tmp / "embeddings.npy", matrix)
         save(tmp / "manifest.json", dict(model=MODEL, revision=enc.revision, device=enc.device,
-             videos=videos, sampling_fps=args.fps, frames=rows))
+             videos=videos, sampling_fps=args.fps, frames=rows, regions=regions))
         tmp.rename(args.out)
     finally:
         if tmp.exists():
@@ -67,23 +72,51 @@ def index(args):
     print(metrics)
 
 
+def score_frames(scores, rows, regions, alpha=0.50, mode="combined"):
+    """Aggregate region similarities back to parent frames."""
+    if not regions:
+        return scores
+    n = len(rows)
+    global_scores = np.full(n, -np.inf, dtype=np.float64)
+    local_scores = np.full(n, -np.inf, dtype=np.float64)
+    for idx, reg in enumerate(regions):
+        fi = reg["frame_idx"]
+        val = float(scores[idx])
+        if reg["region_id"] == "global":
+            global_scores[fi] = val
+        elif val > local_scores[fi]:
+            local_scores[fi] = val
+    has_local = np.isfinite(local_scores)
+    local_filled = np.where(has_local, local_scores, global_scores)
+    if mode == "global":
+        return global_scores
+    if mode == "local":
+        return local_filled
+    return alpha * global_scores + (1.0 - alpha) * local_filled
+
+
 def search(args):
     data = json.loads((args.index / "manifest.json").read_text(encoding="utf-8"))
     matrix = np.load(args.index / "embeddings.npy", allow_pickle=False)
     rows = data["frames"]
-    if matrix.ndim != 2 or len(rows) != len(matrix) or not rows:
+    regions = data.get("regions")
+    expected_rows = len(regions) if regions else len(rows)
+    if matrix.ndim != 2 or expected_rows != len(matrix) or not rows:
         raise ValueError("Incomplete index")
     queries = json.loads(args.queries.read_text(encoding="utf-8-sig"))
     if not isinstance(queries, list) or any(not isinstance(q, dict) or "id" not in q or
            not isinstance(q.get("text"), str) or not q["text"].strip() for q in queries):
         raise ValueError("Expected a JSON array of objects with id and nonempty text")
     enc = Encoder(data["model"], data["revision"])
+    alpha = getattr(args, "alpha", 0.50)
+    mode = getattr(args, "mode", "combined")
     def rank(text):
-        scores = matrix @ enc.encode(text=[text])[0]
-        if not np.isfinite(scores).all():
+        raw_scores = matrix @ enc.encode(text=[text])[0]
+        if not np.isfinite(raw_scores).all():
             raise ValueError("Nonfinite cosine similarity")
-        best = int(scores.argmax())
-        return rows[best], float(scores[best])
+        frame_scores = score_frames(raw_scores, rows, regions, alpha=alpha, mode=mode)
+        best = int(frame_scores.argmax())
+        return rows[best], float(frame_scores[best])
     rank("a photograph")
     answers, panels, times = [], [], []
     for q in queries:
@@ -110,6 +143,8 @@ if __name__ == "__main__":
     query.add_argument("--index", type=Path, required=True)
     query.add_argument("--queries", type=Path, required=True)
     query.add_argument("--out", type=Path, required=True)
+    query.add_argument("--alpha", type=float, default=0.50)
+    query.add_argument("--mode", choices=["combined", "global", "local"], default="combined")
     args = parser.parse_args()
     try:
         (index if args.command == "index" else search)(args)
