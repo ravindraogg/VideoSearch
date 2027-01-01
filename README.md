@@ -1,4 +1,4 @@
-# AI2SEE Stage 2 · Semantic video retrieval (Small Objects & Interactions)
+# AI2SEE Stage 3 · Semantic video retrieval (Negative-Query Rejection)
 
 Search a local video collection with natural language. Indexing creates normalized CLIP image vectors and JPEG previews. Search reloads those files, embeds each query, and returns the frame with the highest cosine similarity across the collection.
 
@@ -28,4 +28,4 @@ Queries are a JSON array with an `id` and a nonempty `text` for each item. The a
 
 Search writes the contact sheet and per-query timings to `reports/` beside the answer file. The index build writes its measurements to `reports/` beside the index directory. See [the Stage 1 report](reports/STAGE1_REPORT.md) and [the Stage 2 report](reports/STAGE2_REPORT.md) for checkpoint measurements, regional CLIP experiments, and visual reviews.
 
-In Stage 2, indexing generates normalized CLIP embeddings for both the full frame (`global`) and overlapping square regional crops (`left`/`right` for landscape, `top`/`bottom` for portrait) while sharing one JPEG preview per parent frame. Search aggregates scores per parent frame using `alpha * global_score + (1 - alpha) * best_local_score` (default `--alpha 0.50`, configurable via `--mode combined|global|local`), preserving backward compatibility with Stage 1 indexes. Dataset attribution is in [CREDIT.txt](CREDIT.txt). The model and preprocessing come from [OpenAI CLIP ViT-B/32](https://huggingface.co/openai/clip-vit-base-patch32) through Hugging Face Transformers.
+In Stage 3, `search` adds configurable negative-query rejection via `--threshold` (default `0.245`, calibrated on a 6-query subset). Queries with combined similarity `>= threshold` return `FOUND`; queries below threshold return `{"id": ..., "status": "NOT_FOUND"}` without `video_id`, `time_s`, or `score`. See [the Stage 3 report](reports/STAGE3_REPORT.md) for visual ground truth, calibration, held-out evaluation, and score-overlap analysis. Dataset attribution is in [CREDIT.txt](CREDIT.txt). The model and preprocessing come from [OpenAI CLIP ViT-B/32](https://huggingface.co/openai/clip-vit-base-patch32) through Hugging Face Transformers.

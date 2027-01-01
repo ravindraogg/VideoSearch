@@ -1,0 +1,63 @@
+{
+  "threshold": 0.245,
+  "calibration_ids": [
+    "Q01",
+    "Q06",
+    "Q08",
+    "Q14",
+    "Q16",
+    "Q20"
+  ],
+  "held_out_ids": [
+    "Q02",
+    "Q03",
+    "Q04",
+    "Q05",
+    "Q07",
+    "Q09",
+    "Q10",
+    "Q11",
+    "Q12",
+    "Q13",
+    "Q15",
+    "Q17",
+    "Q18",
+    "Q19"
+  ],
+  "calibration": {
+    "total": 6,
+    "tp": 2,
+    "fp": 2,
+    "tn": 1,
+    "fn": 1,
+    "precision": 0.5,
+    "recall": 0.6666666666666666,
+    "specificity": 0.3333333333333333,
+    "f1": 0.5714285714285715,
+    "balanced_accuracy": 0.5
+  },
+  "held_out": {
+    "total": 14,
+    "tp": 10,
+    "fp": 1,
+    "tn": 0,
+    "fn": 3,
+    "precision": 0.9090909090909091,
+    "recall": 0.7692307692307693,
+    "specificity": 0.0,
+    "f1": 0.8333333333333333,
+    "balanced_accuracy": 0.38461538461538464
+  },
+  "all_20": {
+    "total": 20,
+    "tp": 12,
+    "fp": 3,
+    "tn": 1,
+    "fn": 4,
+    "precision": 0.8,
+    "recall": 0.75,
+    "specificity": 0.25,
+    "f1": 0.7741935483870969,
+    "balanced_accuracy": 0.5
+  }
+}

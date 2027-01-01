@@ -1,0 +1,21 @@
+query_id,query_text,ground_truth,expected_video,approx_time_s,visual_evidence_notes
+Q01,Find the indoor waiting area with several rows of benches.,GENUINE_MATCH,V1,0-60,Indoor waiting room with multiple rows of black benches and a pink bench.
+Q02,Show a large white bus passing through the foreground of a parking lot.,GENUINE_MATCH,V2,13-24,Large white bus enters from left and crosses foreground of parking lot.
+Q03,Find someone riding a bicycle between parked cars.,GENUINE_MATCH,V2,28-36,Cyclist rides from left to right between parked cars in parking lot.
+Q04,Find a person seated on a pink or red bench near a window.,GENUINE_MATCH,V1,0-60,Person in dark jacket and red beanie seated on pink bench below window.
+Q05,Show a pedestrian walking left across the foreground after the bus and bicycle are gone.,GENUINE_MATCH,V2,47-59,Pedestrian walks left across foreground after bus (13-24s) and cyclist (28-36s) leave.
+Q06,Find a camouflage-pattern backpack resting on a black bench.,GENUINE_MATCH,V1,0-60,Camouflage-pattern backpack rests on the back-right black bench throughout V1.
+Q07,Show a small red fire hydrant on grass at the edge of a parking lot.,GENUINE_MATCH,V2,0-60,Small red fire hydrant visible on grass at the far-left edge of parking lot (x~135px).
+Q08,Find the silver drink dispensers on a table near the gym bleachers.,GENUINE_MATCH,V3,0-60,Three silver drink dispensers on a folding table next to red gym bleachers on the left.
+Q09,Find the orange snack packets on a folding table near lockers.,GENUINE_MATCH,V4,0-60,Orange snack packets arranged on folding table in locker-lined hallway.
+Q10,Show a person in a red top standing on the wooden gym floor to the left of the entire block of chairs.,GENUINE_MATCH,V3,0-30,Person in red top stands on wooden gym floor to the left of the black chair block.
+Q11,"Find a person in a black jacket, green shoes and a high bun bending over a bag on the floor.",GENUINE_MATCH,V4,33-37,"Person in black jacket, green shoes, and high bun bends over a black bag beside snack table."
+Q12,Find someone in light blue reaching toward the drinks on the table next to the gym bleachers.,GENUINE_MATCH,V3,4-10,Person in light blue reaches toward drink dispensers on table beside red bleachers.
+Q13,Find a person in a blue shirt getting up from the chair behind the snack table.,GENUINE_MATCH,V4,8.5-10.5,Person in blue shirt transitions from seated (8.5s) to rising (9.5s) to standing (10.5s).
+Q14,Show a cyclist riding across the wooden floor of the gym.,ABSENT,none,none,No cyclist appears anywhere in V3 (gymnasium).
+Q15,Show the small freestanding sign on a slim black pole beside the pale wall in the waiting room.,GENUINE_MATCH,V1,0-60,Small freestanding sign on slim black pole stands beside pale wall on far left of V1.
+Q16,Find a bright yellow school bus driving past the parked cars.,NEAR_MATCH,none,none,"V2 has a large white bus (13-24s), not a bright yellow school bus."
+Q17,Show a light-colored handbag on a black bench beside a seated person wearing a light top.,GENUINE_MATCH,V1,0-60,Light beige handbag rests on middle-right black bench beside seated person in light top.
+Q18,Find a person in the locker-lined hallway wearing a bright yellow motorcycle helmet.,ABSENT,none,none,No person wearing a bright yellow motorcycle helmet appears in V4.
+Q19,Show an exchange across the snack table as the customer in dark sunglasses reaches toward the seller.,GENUINE_MATCH,V4,53-59,Customer in black jacket and dark sunglasses reaches across snack table toward seller in blue.
+Q20,Find a red bicycle parked beside the pink bench in the waiting room.,ABSENT,none,none,No bicycle appears in V1 (waiting room).

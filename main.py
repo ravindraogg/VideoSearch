@@ -110,6 +110,9 @@ def search(args):
     enc = Encoder(data["model"], data["revision"])
     alpha = getattr(args, "alpha", 0.50)
     mode = getattr(args, "mode", "combined")
+    threshold = getattr(args, "threshold", 0.245)
+    if not math.isfinite(threshold):
+        raise ValueError("Rejection threshold must be finite")
     def rank(text):
         raw_scores = matrix @ enc.encode(text=[text])[0]
         if not np.isfinite(raw_scores).all():
@@ -118,17 +121,25 @@ def search(args):
         best = int(frame_scores.argmax())
         return rows[best], float(frame_scores[best])
     rank("a photograph")
-    answers, panels, times = [], [], []
+    answers, panels, times, thresh_ms = [], [], [], []
     for q in queries:
         start = perf_counter()
         row, score = rank(q["text"])
-        times.append((perf_counter()-start)*1000)
-        answer = dict(id=q["id"], status="FOUND", video_id=row["video_id"], time_s=row["time_s"], score=score)
+        t_start = perf_counter()
+        accepted = score >= threshold
+        thresh_ms.append((perf_counter() - t_start) * 1000)
+        times.append((perf_counter() - start) * 1000)
+        if accepted:
+            answer = dict(id=q["id"], status="FOUND", video_id=row["video_id"], time_s=row["time_s"], score=score)
+            panels.append((answer, q["text"], args.index / row["preview"]))
+        else:
+            answer = dict(id=q["id"], status="NOT_FOUND")
+            panels.append((answer, q["text"], None))
         answers.append(answer)
-        panels.append((answer, q["text"], args.index / row["preview"]))
     reports = args.out.parent / "reports"
     contact_sheet(panels, reports / "contact_sheet.png")
-    save(reports / "search_metrics.json", dict(device=enc.device, warm_query_ms=times))
+    save(reports / "search_metrics.json", dict(device=enc.device, threshold=threshold,
+         warm_query_ms=times, threshold_overhead_ms=thresh_ms))
     save(args.out, answers)
 
 
@@ -145,6 +156,7 @@ if __name__ == "__main__":
     query.add_argument("--out", type=Path, required=True)
     query.add_argument("--alpha", type=float, default=0.50)
     query.add_argument("--mode", choices=["combined", "global", "local"], default="combined")
+    query.add_argument("--threshold", type=float, default=0.245)
     args = parser.parse_args()
     try:
         (index if args.command == "index" else search)(args)

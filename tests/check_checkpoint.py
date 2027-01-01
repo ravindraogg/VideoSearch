@@ -49,10 +49,13 @@ if __name__ == "__main__":
     assert [a["id"] for a in answers] == [q["id"] for q in read("queries.json")]
     positions = {(r["video_id"], r["time_s"]): r for r in rows}
     for answer in answers:
-        assert answer["status"] == "FOUND" and -1.00001 <= answer["score"] <= 1.00001
-        row = positions[answer["video_id"], answer["time_s"]]
-        with Image.open(Path("index") / row["preview"]) as preview:
-            preview.verify()
+        if answer["status"] == "NOT_FOUND":
+            assert set(answer.keys()) == {"id", "status"}
+        else:
+            assert answer["status"] == "FOUND" and -1.00001 <= answer["score"] <= 1.00001
+            row = positions[answer["video_id"], answer["time_s"]]
+            with Image.open(Path("index") / row["preview"]) as preview:
+                preview.verify()
     with Image.open("reports/contact_sheet.png") as sheet:
         sheet.verify()
     print(f"Validated {len(videos)} videos, {len(rows)} parent frames, {len(vectors)} vectors and {len(answers)} ordered answers.")
