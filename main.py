@@ -11,6 +11,7 @@ import numpy as np
 
 from src.clip_encoder import Encoder, MODEL
 from src.reporting import contact_sheet
+from src.temporal import parse_temporal_query, temporal_clauses, verify_temporal_sequence
 
 
 def save(path, data):
@@ -113,22 +114,61 @@ def search(args):
     threshold = getattr(args, "threshold", 0.245)
     if not math.isfinite(threshold):
         raise ValueError("Rejection threshold must be finite")
-    def rank(text):
-        raw_scores = matrix @ enc.encode(text=[text])[0]
+    # Warm-up
+    enc.encode(text=["a photograph"])
+
+    # Batched text encoding optimization: encode all queries and temporal sub-clauses together
+    t_batch0 = perf_counter()
+    parsed = [parse_temporal_query(q["text"]) for q in queries]
+    unique_texts = []
+    seen = {}
+    def add_text(txt):
+        if txt not in seen:
+            seen[txt] = len(unique_texts)
+            unique_texts.append(txt)
+    for q, spec in zip(queries, parsed):
+        add_text(q["text"])
+        if spec is not None:
+            for cl in temporal_clauses(spec):
+                add_text(cl)
+    text_vectors = enc.encode(text=unique_texts)
+    batch_encode_ms = (perf_counter() - t_batch0) * 1000.0
+
+    def rank_from_vec(vec):
+        raw_scores = matrix @ vec
         if not np.isfinite(raw_scores).all():
             raise ValueError("Nonfinite cosine similarity")
-        frame_scores = score_frames(raw_scores, rows, regions, alpha=alpha, mode=mode)
-        best = int(frame_scores.argmax())
-        return rows[best], float(frame_scores[best])
-    rank("a photograph")
-    answers, panels, times, thresh_ms = [], [], [], []
-    for q in queries:
+        return score_frames(raw_scores, rows, regions, alpha=alpha, mode=mode)
+
+    answers, panels, times, thresh_ms, temp_ms = [], [], [], [], []
+    per_query_encode_ms = batch_encode_ms / max(1, len(queries))
+    for q, spec in zip(queries, parsed):
         start = perf_counter()
-        row, score = rank(q["text"])
+        frame_scores = rank_from_vec(text_vectors[seen[q["text"]]])
+        t_temp = 0.0
+        if spec is not None:
+            t_t0 = perf_counter()
+            c_texts = temporal_clauses(spec)
+            if spec["mode"] == "after":
+                c_scores = rank_from_vec(text_vectors[seen[c_texts[0]]])
+                t_scores = rank_from_vec(text_vectors[seen[c_texts[1]]])
+            else:
+                t_scores = rank_from_vec(text_vectors[seen[c_texts[0]]])
+                c_scores = rank_from_vec(text_vectors[seen[c_texts[1]]])
+            best, score = verify_temporal_sequence(rows, t_scores, c_scores, spec)
+            t_temp = (perf_counter() - t_t0) * 1000.0
+            if best < 0:
+                best = int(frame_scores.argmax())
+                score = float(frame_scores[best])
+        else:
+            best = int(frame_scores.argmax())
+            score = float(frame_scores[best])
+        temp_ms.append(t_temp)
+        row = rows[best]
         t_start = perf_counter()
         accepted = score >= threshold
         thresh_ms.append((perf_counter() - t_start) * 1000)
-        times.append((perf_counter() - start) * 1000)
+        times.append(per_query_encode_ms + (perf_counter() - start) * 1000)
         if accepted:
             answer = dict(id=q["id"], status="FOUND", video_id=row["video_id"], time_s=row["time_s"], score=score)
             panels.append((answer, q["text"], args.index / row["preview"]))
@@ -139,7 +179,8 @@ def search(args):
     reports = args.out.parent / "reports"
     contact_sheet(panels, reports / "contact_sheet.png")
     save(reports / "search_metrics.json", dict(device=enc.device, threshold=threshold,
-         warm_query_ms=times, threshold_overhead_ms=thresh_ms))
+         batch_encode_ms=batch_encode_ms, warm_query_ms=times,
+         temporal_verify_ms=temp_ms, threshold_overhead_ms=thresh_ms))
     save(args.out, answers)
 
 

@@ -1,4 +1,4 @@
-# AI2SEE Stage 3 · Semantic video retrieval (Negative-Query Rejection)
+# AI2SEE Stage 4 · Semantic video retrieval (Temporal Reasoning & Optimization)
 
 Search a local video collection with natural language. Indexing creates normalized CLIP image vectors and JPEG previews. Search reloads those files, embeds each query, and returns the frame with the highest cosine similarity across the collection.
 
@@ -28,4 +28,4 @@ Queries are a JSON array with an `id` and a nonempty `text` for each item. The a
 
 Search writes the contact sheet and per-query timings to `reports/` beside the answer file. The index build writes its measurements to `reports/` beside the index directory. See [the Stage 1 report](reports/STAGE1_REPORT.md) and [the Stage 2 report](reports/STAGE2_REPORT.md) for checkpoint measurements, regional CLIP experiments, and visual reviews.
 
-In Stage 3, `search` adds configurable negative-query rejection via `--threshold` (default `0.245`, calibrated on a 6-query subset). Queries with combined similarity `>= threshold` return `FOUND`; queries below threshold return `{"id": ..., "status": "NOT_FOUND"}` without `video_id`, `time_s`, or `score`. See [the Stage 3 report](reports/STAGE3_REPORT.md) for visual ground truth, calibration, held-out evaluation, and score-overlap analysis. Dataset attribution is in [CREDIT.txt](CREDIT.txt). The model and preprocessing come from [OpenAI CLIP ViT-B/32](https://huggingface.co/openai/clip-vit-base-patch32) through Hugging Face Transformers.
+In Stage 4, `src/temporal.py` adds dynamic `"before"`/`"after"` temporal sequence verification per video (`verify_temporal_sequence`) without crossing video boundaries, and `main.py search` batches all query texts and temporal sub-clauses into a single CLIP text-encoder pass. See [the Stage 4 report](reports/STAGE4_REPORT.md) and [failure analysis](reports/stage4_failure_analysis.md) for benchmark measurements (cold-start, warm median/p95 across 3 passes), `Q05` regression investigation, and `Q21`–`Q24` results. Dataset attribution is in [CREDIT.txt](CREDIT.txt). The model and preprocessing come from [OpenAI CLIP ViT-B/32](https://huggingface.co/openai/clip-vit-base-patch32) through Hugging Face Transformers.

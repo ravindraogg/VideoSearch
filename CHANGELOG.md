@@ -1,5 +1,9 @@
 # Changelog
 
+## Stage 4
+
+Added dynamic temporal-order parsing and per-video sequence verification (`src/temporal.py`), batched CLIP text encoding in `main.py`, Stage 4 automated tests (`tests/test_stage4.py`), and Stage 4 benchmark/failure reports (`reports/STAGE4_REPORT.md`, `reports/stage4_failure_analysis.md`, `reports/stage4_comparison.csv`, `reports/stage4_baseline_metrics.json`, `reports/stage4_final_metrics.json`).
+
 ## Stage 3
 
 Added configurable negative-query rejection (`--threshold`, default `0.245`) in `main.py` returning exact `{"id", "status": "NOT_FOUND"}` objects below threshold, `NOT_FOUND` contact-sheet rendering in `src/reporting.py`, extended `tests/check_checkpoint.py` for `NOT_FOUND` schema validation, Stage 3 unit tests (`tests/test_stage3.py`), and Stage 3 calibration/evaluation artifacts (`reports/STAGE3_REPORT.md`, `reports/ground_truth_review.csv`, `reports/stage3_comparison.csv`, `reports/rejection_confusion_matrix.json`).
